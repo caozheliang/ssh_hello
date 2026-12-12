@@ -1,37 +1,49 @@
 # ssh_hello
-连接 SSH 时展示服务器状态、连接信息，以及自定义的 ASCII 艺术字 Banner。
 
-##  新特性
-- **动态 ASCII 艺术字**：安装时可自定义显示的 Banner 文本（如主机名、项目名）。
-- **颜色选择**：支持 7 种颜色的艺术字（红/绿/黄/蓝/紫/青/白）。
-- **自动依赖安装**：脚本会自动检测并安装 `figlet` 工具（支持 Debian/RedHat/Arch 系发行版）。
+SSH 互動式登入時顯示伺服器狀態、連線資訊及自訂 ASCII 藝術字。
 
-##  使用方式
-该脚本为交互式安装脚本，运行后请根据提示输入自定义文本和选择颜色。
+## 安裝
 
-1. **获取 root 权限**：`su` 或 `sudo -s`
-2. **执行一键安装命令**：
+適用於 Linux、Bash 與常見 GNU 系統工具；登入歷史及工作階段統計需要 systemd。
 
-### 海外服务器
 ```bash
-curl -o ssh_info.sh -sSL https://raw.githubusercontent.com/caozheliang/ssh_hello/main/ssh_info.sh && bash ssh_info.sh
+curl -fSL https://raw.githubusercontent.com/caozheliang/ssh_hello/main/ssh_info.sh -o ssh_info.sh
+sudo bash ssh_info.sh
 ```
 
-### 国内服务器
+安裝前建議先檢閱下載的程式碼。安裝器會嘗試透過 apt、dnf、yum 或 pacman 安裝選用的 figlet；若無法安裝，則使用純文字。
+
+## 自動化部署
+
 ```bash
-curl -o ssh_info.sh -sSL https://ghfast.top/https://raw.githubusercontent.com/caozheliang/ssh_hello/main/ssh_info.sh && bash ssh_info.sh
+sudo bash ssh_info.sh --banner de-3 --color purple --disk / --disk /data --non-interactive
 ```
 
-## 权限与依赖说明
-- 需要 root 权限写入 `/etc/profile.d/ssh_hello.sh` 并设置执行权限。
-- `figlet` 用于生成 ASCII 艺术字；脚本会尝试使用 `apt-get` / `yum` / `dnf` / `pacman` 自动安装。
-- 若非 root 且系统无 `sudo`，会跳过自动安装并回退为普通文本显示。
+色彩支援 red、green、yellow、blue、purple、cyan、white。可重複指定 --disk，預設為根目錄。
 
-## 卸载与更新
-- **卸载**：`rm -f /etc/profile.d/ssh_hello.sh`，然后重新登录。
-- **更新**：重新执行安装命令即可覆盖旧版本。
+## 更新與解除安裝
 
-## 效果展示
-![ssh效果](https://img.maodeyu.fun/blog/ssh_info_screent.webp)
+重新執行安裝器即可更新；安裝器會先檢查語法，再原子替換 /etc/profile.d/ssh_hello.sh。
 
-> 安装完成后，请断开 SSH 并重新连接以查看效果。
+```bash
+sudo bash ssh_info.sh --uninstall
+```
+
+## 統計說明
+
+- CPU 使用率採用 /proc/stat 的 200 毫秒取樣。
+- 儲存空間以 MiB 顯示，低於 10% 或 5% 時警告。
+- 登入歷史依 journal 中的使用者、來源 IP 及連接埠辨識；無法確認時顯示「無法取得」。
+- 驗證失敗次數為兩次成功驗證之間可見的 SSH 失敗日誌事件數，並非獨立連線數。
+- SSH 工作階段透過 loginctl 統計，不等同 TCP 連線數。
+- 日誌讀取權限、保留期限及 SSH 日誌等級會影響統計結果。
+- 僅在互動式 SSH 終端顯示，不應干擾 SCP、rsync 或遠端命令。
+
+## 驗證
+
+```bash
+bash -n ssh_info.sh
+ssh server 'echo OK'
+```
+
+重新連線 SSH 查看面板。非互動式命令應僅輸出 OK。
