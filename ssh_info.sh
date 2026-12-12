@@ -76,6 +76,7 @@ printf ' %q' "${disks[@]}"
 printf ' )\n'
 cat <<'RUNTIME'
 export LC_ALL=C
+set -o pipefail
 unknown='無法取得'
 now=$(date '+%F %T')
 read -r client_ip client_port server_ip server_port <<< "$SSH_CONNECTION"
@@ -123,8 +124,9 @@ if command -v journalctl >/dev/null; then
                     if($i=="port") p=$(i+1)
                 }
                 if(u!=user || a=="") next
-                if(a==ip && p==port && prev!="") {
-                    out=prev " " prev_ip " " fail+0
+                if(a==ip && p==port) {
+                    out=""
+                    if(prev!="") out=prev " " prev_ip " " fail+0
                 }
                 prev=$1; prev_ip=a; fail=0
             }
